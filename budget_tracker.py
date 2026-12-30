@@ -44,10 +44,43 @@ def show_expenses():
             print(" | ".join(row))
 
 
+
 def show_summary():
     if not os.path.isfile(FILE_NAME):
         print("No expenses recorded yet.")
         return
+
+    totals = defaultdict(float)
+
+    with open(FILE_NAME, "r") as file:
+        reader = csv.DictReader(file)
+
+        for row in reader:
+            category = row["Category"]
+            amount = float(row["Amount"])
+            totals[category] += amount
+
+    if not totals:
+        print("No expenses recorded yet.")
+        return
+
+    print("\n--- Spending by Category ---")
+
+    grand_total = sum(totals.values())
+    max_amount = max(totals.values())
+
+    for category, amount in sorted(
+        totals.items(),
+        key=lambda item: item[1],
+        reverse=True
+    ):
+        bar_length = int(amount / max_amount * 20)
+        bar = "█" * bar_length
+
+        print(f"{category:<15} €{amount:>8.2f}  {bar}")
+
+    print("-" * 45)
+    print(f"Total expenses: €{grand_total:.2f}")
 
     totals = defaultdict(float)
 
