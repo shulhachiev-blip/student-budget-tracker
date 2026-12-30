@@ -1,21 +1,31 @@
 
 import csv
 import os
+from collections import defaultdict
 
 FILE_NAME = "expenses.csv"
 
 
 def add_expense():
-    category = input("Category: ")
-    amount = float(input("Amount (€): "))
-    description = input("Description: ")
+    category = input("Category: ").strip()
+
+    try:
+        amount = float(input("Amount (€): "))
+        if amount <= 0:
+            print("Amount must be positive.")
+            return
+    except ValueError:
+        print("Please enter a valid number.")
+        return
+
+    description = input("Description: ").strip()
 
     file_exists = os.path.isfile(FILE_NAME)
 
     with open(FILE_NAME, "a", newline="") as file:
         writer = csv.writer(file)
 
-        if not file_exists:
+        if not file_exists or os.path.getsize(FILE_NAME) == 0:
             writer.writerow(["Category", "Amount", "Description"])
 
         writer.writerow([category, amount, description])
@@ -34,12 +44,43 @@ def show_expenses():
             print(" | ".join(row))
 
 
+def show_summary():
+    if not os.path.isfile(FILE_NAME):
+        print("No expenses recorded yet.")
+        return
+
+    totals = defaultdict(float)
+
+    with open(FILE_NAME, "r") as file:
+        reader = csv.DictReader(file)
+
+        for row in reader:
+            category = row["Category"]
+            amount = float(row["Amount"])
+            totals[category] += amount
+
+    if not totals:
+        print("No expenses recorded yet.")
+        return
+
+    print("\n--- Expense Summary ---")
+
+    grand_total = sum(totals.values())
+
+    for category, amount in sorted(totals.items()):
+        print(f"{category}: €{amount:.2f}")
+
+    print("-----------------------")
+    print(f"Total expenses: €{grand_total:.2f}")
+
+
 def main():
     while True:
         print("\n--- Student Budget Tracker ---")
         print("1. Add expense")
         print("2. Show expenses")
-        print("3. Exit")
+        print("3. View summary")
+        print("4. Exit")
 
         choice = input("Choose an option: ")
 
@@ -48,6 +89,8 @@ def main():
         elif choice == "2":
             show_expenses()
         elif choice == "3":
+            show_summary()
+        elif choice == "4":
             print("Goodbye!")
             break
         else:
